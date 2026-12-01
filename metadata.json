@@ -1,0 +1,6 @@
+{
+  "name": "Soft Clock",
+  "description": "Application d'horloge personnelle minimaliste inspirée d'Apple : horloge numérique et analogique, chronomètre, minuteur, alarmes, horloge mondiale, sons ambiants et mode bureau plein écran.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
