@@ -91,12 +91,18 @@ export function SettingsView() {
           ))}
         </div>
 
-        <div className="mt-5 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="mt-5 pt-2 border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
           <ToggleRow
             label="Carte du monde animée en arrière-plan"
             description="Affiche une carte mondiale floutée et lumineuse en mode normal et en mode bureau"
             checked={settings.showWorldMapBackground}
             onChange={(v) => updateSettings({ showWorldMapBackground: v })}
+          />
+          <ToggleRow
+            label="Animations d'écran liées aux sons ambiants"
+            description="Déclenche une animation atmosphérique (pluie, lucioles, vagues, braises, brise) selon l'ambiance active"
+            checked={settings.showAmbientVisuals}
+            onChange={(v) => updateSettings({ showAmbientVisuals: v })}
           />
         </div>
       </section>

@@ -6,6 +6,7 @@ import { SettingsView } from './components/SettingsView';
 import { SidebarAndMobileNav } from './components/Sidebar';
 import { StopwatchView } from './components/StopwatchView';
 import { TimerView } from './components/TimerView';
+import { AmbientVisualLayer } from './components/AmbientVisualLayer';
 import { WorldClockView } from './components/WorldClockView';
 import { WorldMapBackdrop } from './components/WorldMapBackdrop';
 import { ClockProvider, useClock } from './context/ClockContext';
@@ -45,6 +46,7 @@ function SoftClockShell() {
   return (
     <div className="relative min-h-screen flex flex-col md:flex-row text-[var(--text-primary)]">
       <WorldMapBackdrop variant="app" />
+      <AmbientVisualLayer variant="app" />
 
       <SidebarAndMobileNav />
 

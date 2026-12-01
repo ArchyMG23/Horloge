@@ -51,6 +51,7 @@ export interface AppSettings {
   defaultTimerSeconds: number;
   snoozeDurationMinutes: number;
   showWorldMapBackground: boolean;
+  showAmbientVisuals: boolean;
   deskClock: DeskClockPreferences;
 }
 

@@ -40,6 +40,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   defaultTimerSeconds: 300, // 5 min
   snoozeDurationMinutes: 9,
   showWorldMapBackground: true,
+  showAmbientVisuals: true,
   deskClock: {
     showSeconds: true,
     showDate: true,

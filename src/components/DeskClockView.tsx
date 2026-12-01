@@ -9,6 +9,7 @@ import {
   getTimeParts,
   getTimeZoneOffsetMinutes,
 } from '../utils/time';
+import { AmbientVisualLayer } from './AmbientVisualLayer';
 import { AnalogClock } from './AnalogClock';
 import { WorldMapBackdrop } from './WorldMapBackdrop';
 
@@ -85,6 +86,7 @@ export function DeskClockView() {
       aria-label="Horloge de bureau plein écran"
     >
       <WorldMapBackdrop variant="desk" />
+      <AmbientVisualLayer variant="desk" />
 
       {/* Top Floating Bar (Auto-hides) */}
       <div
