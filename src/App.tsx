@@ -7,6 +7,7 @@ import { SidebarAndMobileNav } from './components/Sidebar';
 import { StopwatchView } from './components/StopwatchView';
 import { TimerView } from './components/TimerView';
 import { AmbientVisualLayer } from './components/AmbientVisualLayer';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { WorldClockView } from './components/WorldClockView';
 import { WorldMapBackdrop } from './components/WorldMapBackdrop';
 import { ClockProvider, useClock } from './context/ClockContext';
@@ -44,13 +45,13 @@ function SoftClockShell() {
   const meta = SECTION_TITLES[activeSection];
 
   return (
-    <div className="relative min-h-screen flex flex-col md:flex-row text-[var(--text-primary)]">
+    <div className="relative min-h-screen overflow-x-hidden flex flex-col md:flex-row text-[var(--text-primary)]">
       <WorldMapBackdrop variant="app" />
       <AmbientVisualLayer variant="app" />
 
       <SidebarAndMobileNav />
 
-      <main className="relative z-10 flex-1 min-w-0 pb-24 md:pb-12">
+      <main className="relative z-10 flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-8 pt-6 sm:pt-8">
           <header className="mb-6 sm:mb-8">
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
@@ -72,6 +73,7 @@ function SoftClockShell() {
 
       <DeskClockView />
       <AlarmRingingOverlay />
+      <OfflineIndicator />
     </div>
   );
 }

@@ -116,7 +116,7 @@ export function AnalogClock({
       width={size}
       height={size}
       viewBox="0 0 340 340"
-      className="select-none shrink-0"
+      className="select-none shrink-0 max-w-full h-auto"
       role="img"
       aria-label={`Horloge analogique futuriste indiquant ${smoothDate.getHours()} heures ${smoothDate.getMinutes()}`}
     >

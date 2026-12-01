@@ -82,7 +82,7 @@ export function TimerView() {
         style={{ boxShadow: 'var(--shadow-card)' }}
       >
         {/* Circular Progress Ring */}
-        <div className="relative w-[280px] h-[280px] sm:w-[300px] sm:h-[300px] flex items-center justify-center">
+        <div className="relative w-[min(72vw,280px)] h-[min(72vw,280px)] sm:w-[300px] sm:h-[300px] flex items-center justify-center">
           <svg
             viewBox="0 0 300 300"
             className="w-full h-full -rotate-90"

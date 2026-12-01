@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { useClock } from '../context/ClockContext';
 import { AppSection } from '../types/clock';
 import { AmbientPlayer } from './AmbientPlayer';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavItem {
   id: AppSection;
@@ -152,6 +153,8 @@ export function SidebarAndMobileNav() {
             </span>
           </button>
 
+          <PWAInstallButton variant="sidebar" collapsed={sidebarCollapsed} />
+
           <button
             type="button"
             onClick={enterDeskClock}
@@ -173,6 +176,8 @@ export function SidebarAndMobileNav() {
         </span>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <PWAInstallButton variant="header" />
+
           <button
             type="button"
             onClick={() => setAudioSheetOpen(true)}
@@ -208,7 +213,7 @@ export function SidebarAndMobileNav() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-[60px] border-t border-[var(--border-subtle)] bg-[var(--surface)] grid grid-cols-6 items-center px-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 min-h-[60px] pb-[env(safe-area-inset-bottom)] border-t border-[var(--border-subtle)] bg-[var(--surface)] backdrop-blur-md grid grid-cols-6 items-center px-1"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

@@ -3,6 +3,7 @@ import { ALERT_SOUNDS, soundEngine } from '../audio/soundEngine';
 import { useClock } from '../context/ClockContext';
 import { AlertSoundId, ThemeMode } from '../types/clock';
 import { AmbientPlayer } from './AmbientPlayer';
+import { PWAInstallButton } from './PWAInstallButton';
 
 function ToggleRow({
   label,
@@ -395,6 +396,14 @@ export function SettingsView() {
           checked={settings.deskClock.showWorldClocks}
           onChange={(v) => updateDeskClockPrefs({ showWorldClocks: v })}
         />
+      </section>
+
+      {/* Installation PWA (Windows / Android) */}
+      <section
+        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6"
+        style={{ boxShadow: 'var(--shadow-soft)' }}
+      >
+        <PWAInstallButton variant="settings" />
       </section>
 
       {/* Ambient Sound Settings */}
