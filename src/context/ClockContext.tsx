@@ -18,7 +18,7 @@ import {
   StopwatchLap,
   WorldCity,
 } from '../types/clock';
-import { getLocalTimeZone, pad2 } from '../utils/time';
+import { getLocalTimeZone, getSolarLunarState, pad2, SolarLunarState } from '../utils/time';
 
 const SETTINGS_KEY = 'soft-clock-settings-v1';
 const ALARMS_KEY = 'soft-clock-alarms-v1';
@@ -26,12 +26,13 @@ const CITIES_KEY = 'soft-clock-cities-v1';
 const AMBIENT_VOLUMES_KEY = 'soft-clock-ambient-volumes-v1';
 
 const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'dark',
+  theme: 'solar',
   use24Hour: true,
   showSeconds: true,
   showDate: true,
   showGreeting: true,
   clockMode: 'digital',
+  adaptiveDayNightDial: true,
   masterVolume: 0.75,
   isMuted: false,
   alarmSound: 'carillon',
@@ -49,6 +50,13 @@ const DEFAULT_SETTINGS: AppSettings = {
     showWorldClocks: true,
     pureBlack: true,
     displayMode: 'digital',
+  },
+  miniClock: {
+    open: false,
+    mode: 'analog',
+    size: 'md',
+    x: 24,
+    y: 24,
   },
 };
 
@@ -115,8 +123,10 @@ interface ClockContextValue {
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
   updateDeskClockPrefs: (patch: Partial<AppSettings['deskClock']>) => void;
+  updateMiniClockPrefs: (patch: Partial<AppSettings['miniClock']>) => void;
   resetAllSettings: () => void;
   resolvedDark: boolean;
+  solarState: SolarLunarState;
 
   // Stopwatch
   swRunning: boolean;
@@ -178,13 +188,22 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
 
   // Settings
   const [settings, setSettings] = useState<AppSettings>(() => {
-    const saved = readStorage<Partial<AppSettings>>(SETTINGS_KEY, {});
+    const saved = readStorage<Partial<AppSettings> & { solarThemeInit?: boolean }>(
+      SETTINGS_KEY,
+      {}
+    );
+    const shouldInitSolar = !saved.solarThemeInit;
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
+      theme: shouldInitSolar ? 'solar' : saved.theme ?? 'solar',
       deskClock: {
         ...DEFAULT_SETTINGS.deskClock,
         ...(saved.deskClock ?? {}),
+      },
+      miniClock: {
+        ...DEFAULT_SETTINGS.miniClock,
+        ...(saved.miniClock ?? {}),
       },
     };
   });
@@ -203,8 +222,12 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  const solarState = useMemo(() => getSolarLunarState(now), [now]);
+
   const resolvedDark =
-    settings.theme === 'dark' || (settings.theme === 'system' && systemPrefersDark);
+    settings.theme === 'dark' ||
+    (settings.theme === 'system' && systemPrefersDark) ||
+    (settings.theme === 'solar' && !solarState.isDaytime);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -213,11 +236,15 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove('dark');
     }
-  }, [resolvedDark]);
+    root.dataset.solarPhase = solarState.phase;
+  }, [resolvedDark, solarState.phase]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({ ...settings, solarThemeInit: true })
+      );
     } catch {}
   }, [settings]);
 
@@ -230,6 +257,16 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
       setSettings((prev) => ({
         ...prev,
         deskClock: { ...prev.deskClock, ...patch },
+      }));
+    },
+    []
+  );
+
+  const updateMiniClockPrefs = useCallback(
+    (patch: Partial<AppSettings['miniClock']>) => {
+      setSettings((prev) => ({
+        ...prev,
+        miniClock: { ...prev.miniClock, ...patch },
       }));
     },
     []
@@ -735,8 +772,10 @@ export function ClockProvider({ children }: { children: React.ReactNode }) {
     settings,
     updateSettings,
     updateDeskClockPrefs,
+    updateMiniClockPrefs,
     resetAllSettings,
     resolvedDark,
+    solarState,
     swRunning,
     getStopwatchElapsedMs,
     swLaps,

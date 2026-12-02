@@ -177,6 +177,64 @@ export function isDaytimeHour(hour24: number): boolean {
   return hour24 >= 6 && hour24 < 19;
 }
 
+export interface SolarLunarState {
+  isDaytime: boolean;
+  daylightBlend: number; // 0 (night) .. 1 (day) smooth transition
+  phase: 'day' | 'dawn' | 'dusk' | 'night';
+  progress: number; // 0 .. 1 along current day or night arc
+  sunriseLabel: string;
+  sunsetLabel: string;
+  timeUntilTransitionMs: number;
+}
+
+export function getSolarLunarState(date: Date): SolarLunarState {
+  const sunriseMin = 6 * 60 + 30; // 06:30
+  const sunsetMin = 18 * 60 + 30; // 18:30
+  const dayLen = sunsetMin - sunriseMin; // 720 min
+  const nightLen = 1440 - dayLen; // 720 min
+
+  const curMin =
+    date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+
+  const isDaytime = curMin >= sunriseMin && curMin < sunsetMin;
+
+  const progress = isDaytime
+    ? Math.max(0, Math.min(1, (curMin - sunriseMin) / dayLen))
+    : curMin >= sunsetMin
+    ? Math.max(0, Math.min(1, (curMin - sunsetMin) / nightLen))
+    : Math.max(0, Math.min(1, (curMin + (1440 - sunsetMin)) / nightLen));
+
+  // Smooth 45-min twilight blend around sunrise and sunset
+  const twi = 45;
+  let daylightBlend = isDaytime ? 1 : 0;
+  let phase: SolarLunarState['phase'] = isDaytime ? 'day' : 'night';
+
+  if (Math.abs(curMin - sunriseMin) <= twi) {
+    daylightBlend = (curMin - (sunriseMin - twi)) / (twi * 2);
+    phase = 'dawn';
+  } else if (Math.abs(curMin - sunsetMin) <= twi) {
+    daylightBlend = 1 - (curMin - (sunsetMin - twi)) / (twi * 2);
+    phase = 'dusk';
+  }
+  daylightBlend = Math.max(0, Math.min(1, daylightBlend));
+
+  const targetMinutes = isDaytime
+    ? sunsetMin - curMin
+    : curMin >= sunsetMin
+    ? 1440 - curMin + sunriseMin
+    : sunriseMin - curMin;
+
+  return {
+    isDaytime,
+    daylightBlend,
+    phase,
+    progress,
+    sunriseLabel: '06:30',
+    sunsetLabel: '18:30',
+    timeUntilTransitionMs: Math.max(60000, targetMinutes * 60000),
+  };
+}
+
 export function formatStopwatchMs(ms: number): {
   hours: string;
   minutes: string;

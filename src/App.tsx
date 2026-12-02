@@ -2,6 +2,7 @@ import { AlarmRingingOverlay } from './components/AlarmRingingOverlay';
 import { AlarmsView } from './components/AlarmsView';
 import { ClockView } from './components/ClockView';
 import { DeskClockView } from './components/DeskClockView';
+import { MiniClockOverlay } from './components/MiniClockOverlay';
 import { SettingsView } from './components/SettingsView';
 import { SidebarAndMobileNav } from './components/Sidebar';
 import { StopwatchView } from './components/StopwatchView';
@@ -72,6 +73,7 @@ function SoftClockShell() {
       </main>
 
       <DeskClockView />
+      <MiniClockOverlay />
       <AlarmRingingOverlay />
       <OfflineIndicator />
     </div>

@@ -1,7 +1,7 @@
 import { RotateCcw, Volume2 } from 'lucide-react';
 import { ALERT_SOUNDS, soundEngine } from '../audio/soundEngine';
 import { useClock } from '../context/ClockContext';
-import { AlertSoundId, ThemeMode } from '../types/clock';
+import { AlertSoundId, MiniClockMode, ThemeMode } from '../types/clock';
 import { AmbientPlayer } from './AmbientPlayer';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -50,6 +50,7 @@ export function SettingsView() {
     settings,
     updateSettings,
     updateDeskClockPrefs,
+    updateMiniClockPrefs,
     resetAllSettings,
     setTimerPreset,
   } = useClock();
@@ -65,12 +66,13 @@ export function SettingsView() {
           Apparence
         </h2>
         <p className="text-xs text-[var(--text-secondary)] mb-4">
-          Choisissez le thème visuel de Soft Clock.
+          Le mode Solaire adapte automatiquement le thème et l'arrière-plan à la courbe du soleil et de la lune.
         </p>
 
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {(
             [
+              { id: 'solar', label: 'Solaire (Jour/Nuit)' },
               { id: 'dark', label: 'Sombre' },
               { id: 'light', label: 'Clair' },
               { id: 'system', label: 'Système' },
@@ -81,7 +83,7 @@ export function SettingsView() {
               type="button"
               onClick={() => updateSettings({ theme: opt.id })}
               aria-pressed={settings.theme === opt.id}
-              className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+              className={`min-h-[44px] px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                 settings.theme === opt.id
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -179,6 +181,53 @@ export function SettingsView() {
             >
               Analogique
             </button>
+          </div>
+        </div>
+
+        <ToggleRow
+          label="Cadran analogique jour/nuit automatique"
+          description="Allume le cadran pendant la journée (06h30–18h30) et le passe en mode sombre la nuit"
+          checked={settings.adaptiveDayNightDial}
+          onChange={(v) => updateSettings({ adaptiveDayNightDial: v })}
+        />
+
+        <ToggleRow
+          label="Mode Mini Horloge flottante"
+          description="Affiche une horloge miniature persistante superposable en mode fenêtre ou Picture-in-Picture"
+          checked={settings.miniClock.open}
+          onChange={(v) => updateMiniClockPrefs({ open: v })}
+        />
+
+        <div className="py-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-medium text-[var(--text-primary)]">
+              Forme de la Mini Horloge
+            </div>
+            <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Choisissez le style par défaut de votre mini horloge
+            </div>
+          </div>
+          <div className="inline-flex p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-subtle)]">
+            {(
+              [
+                { id: 'analog', label: 'Analogique' },
+                { id: 'digital', label: 'Numérique' },
+                { id: 'compact', label: 'Compacte' },
+              ] as { id: MiniClockMode; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => updateMiniClockPrefs({ mode: opt.id })}
+                className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  settings.miniClock.mode === opt.id
+                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
       </section>

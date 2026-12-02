@@ -11,6 +11,7 @@ import {
 } from '../utils/time';
 import { AmbientVisualLayer } from './AmbientVisualLayer';
 import { AnalogClock } from './AnalogClock';
+import { SolarLunarCycle } from './SolarLunarCycle';
 import { WorldMapBackdrop } from './WorldMapBackdrop';
 
 export function DeskClockView() {
@@ -134,7 +135,14 @@ export function DeskClockView() {
       </div>
 
       {/* Centered Clock Composition */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center gap-4">
+        {(prefs.showSolarArc ?? true) && (
+          <SolarLunarCycle
+            variant="desk"
+            forceDarkSurface={isPureBlack || resolvedDark}
+          />
+        )}
+
         {prefs.displayMode === 'digital' ? (
           <div
             className="font-clock-mono font-normal tracking-tight tabular-nums leading-none flex items-baseline justify-center"
@@ -158,9 +166,10 @@ export function DeskClockView() {
         ) : (
           <div className="flex flex-col items-center gap-6">
             <AnalogClock
-              size={340}
+              size={380}
               showSeconds={prefs.showSeconds}
               onDarkSurface={isPureBlack || resolvedDark}
+              adaptiveDayNight={settings.adaptiveDayNightDial}
               nextAlarmDate={nextAlarm?.triggerDate ?? null}
             />
             <div className="text-2xl sm:text-3xl font-light tabular-nums opacity-80">
@@ -237,6 +246,24 @@ export function DeskClockView() {
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() =>
+                updateDeskClockPrefs({
+                  showSolarArc: !(prefs.showSolarArc ?? true),
+                })
+              }
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                prefs.showSolarArc ?? true
+                  ? 'border-[#A5B8FF] bg-[#A5B8FF]/15 text-[#A5B8FF]'
+                  : isPureBlack
+                  ? 'border-white/10 text-[#92949B] hover:text-white'
+                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+              }`}
+            >
+              Courbe solaire
+            </button>
 
             <button
               type="button"

@@ -1,10 +1,12 @@
 import { useEffect, useId, useState } from 'react';
+import { getSolarLunarState } from '../utils/time';
 
 interface AnalogClockProps {
   size?: number;
   showSeconds?: boolean;
   minimal?: boolean;
   onDarkSurface?: boolean;
+  adaptiveDayNight?: boolean;
   nextAlarmDate?: Date | null;
 }
 
@@ -33,10 +35,11 @@ function describeClockwiseArc(
 }
 
 export function AnalogClock({
-  size = 290,
+  size = 400,
   showSeconds = true,
   minimal = false,
   onDarkSurface = false,
+  adaptiveDayNight = true,
   nextAlarmDate = null,
 }: AnalogClockProps) {
   const uid = useId().replace(/:/g, '');
@@ -76,6 +79,10 @@ export function AnalogClock({
   const ringWidth = 28;
   const innerFaceRadius = 128;
 
+  const solar = getSolarLunarState(smoothDate);
+  // Day: dial is illuminated / lit; Night: dial is dark obsidian
+  const isLitDial = adaptiveDayNight ? solar.isDaytime : !onDarkSurface;
+
   // Determine orbital arc endpoints
   const hasAlarm = Boolean(nextAlarmDate);
   const startAngle = hasAlarm ? hourAngle : 0;
@@ -95,21 +102,19 @@ export function AnalogClock({
   const startPos = polarToCartesian(center, center, ringRadius, startAngle);
   const endPos = polarToCartesian(center, center, ringRadius, endAngle);
 
-  const isNight = smoothDate.getHours() >= 19 || smoothDate.getHours() < 6;
-
-  // Theme-aware futuristic palette
-  const outerTrackColor = onDarkSurface
-    ? '#1B1C20'
-    : 'var(--surface-muted)';
-  const innerFaceColor = onDarkSurface ? '#111215' : 'var(--surface)';
-  const innerRimStroke = onDarkSurface
-    ? 'rgba(255, 255, 255, 0.08)'
-    : 'var(--border-subtle)';
-  const handPrimary = onDarkSurface ? '#F5F5F7' : 'var(--text-primary)';
-  const tickPrimary = onDarkSurface ? '#B5B8C2' : 'var(--text-primary)';
-  const tickSecondary = onDarkSurface ? 'rgba(255,255,255,0.28)' : 'var(--text-secondary)';
-  const numeralColor = onDarkSurface ? '#9EA2AE' : 'var(--text-secondary)';
-  const badgeFill = onDarkSurface ? '#16171B' : 'var(--surface)';
+  // Day (lit) vs Night (dark) palette for the watch dial itself
+  const outerTrackColor = isLitDial ? '#E6E9F2' : '#1B1C20';
+  const innerFaceColor = isLitDial ? '#FAFBFD' : '#111215';
+  const innerRimStroke = isLitDial
+    ? 'rgba(23, 24, 28, 0.08)'
+    : 'rgba(255, 255, 255, 0.08)';
+  const handPrimary = isLitDial ? '#17181C' : '#F5F5F7';
+  const tickPrimary = isLitDial ? '#1F2330' : '#B5B8C2';
+  const tickSecondary = isLitDial
+    ? 'rgba(23, 24, 28, 0.25)'
+    : 'rgba(255, 255, 255, 0.28)';
+  const numeralColor = isLitDial ? '#4B5060' : '#9EA2AE';
+  const badgeFill = isLitDial ? '#FFFFFF' : '#16171B';
 
   return (
     <svg
@@ -118,7 +123,9 @@ export function AnalogClock({
       viewBox="0 0 340 340"
       className="select-none shrink-0 max-w-full h-auto"
       role="img"
-      aria-label={`Horloge analogique futuriste indiquant ${smoothDate.getHours()} heures ${smoothDate.getMinutes()}`}
+      aria-label={`Horloge analogique futuriste (${
+        isLitDial ? 'cadran jour allumé' : 'cadran nuit sombre'
+      }) indiquant ${smoothDate.getHours()} heures ${smoothDate.getMinutes()}`}
     >
       <defs>
         <linearGradient
@@ -133,6 +140,12 @@ export function AnalogClock({
           <stop offset="100%" stopColor="#FFD400" />
         </linearGradient>
 
+        <radialGradient id={`day-face-glow-${uid}`} cx="50%" cy="42%" r="55%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="75%" stopColor="#F4F6FB" />
+          <stop offset="100%" stopColor="#EAEFF8" />
+        </radialGradient>
+
         <filter
           id={`orbital-glow-${uid}`}
           x="-20%"
@@ -143,9 +156,9 @@ export function AnalogClock({
           <feDropShadow
             dx="0"
             dy="0"
-            stdDeviation="3"
+            stdDeviation={isLitDial ? '2.5' : '3.2'}
             floodColor="#FFA800"
-            floodOpacity="0.32"
+            floodOpacity={isLitDial ? '0.28' : '0.36'}
           />
         </filter>
       </defs>
@@ -158,6 +171,7 @@ export function AnalogClock({
         fill="none"
         stroke={outerTrackColor}
         strokeWidth={ringWidth}
+        style={{ transition: 'stroke 700ms ease' }}
       />
 
       {/* Illuminated Futuristic Amber-Gold Orbital Arc */}
@@ -170,14 +184,15 @@ export function AnalogClock({
         filter={`url(#orbital-glow-${uid})`}
       />
 
-      {/* Inner Precision Dial Face */}
+      {/* Inner Precision Dial Face (Lit by Day, Dark Obsidian by Night) */}
       <circle
         cx={center}
         cy={center}
         r={innerFaceRadius}
-        fill={innerFaceColor}
+        fill={isLitDial ? `url(#day-face-glow-${uid})` : innerFaceColor}
         stroke={innerRimStroke}
         strokeWidth="1"
+        style={{ transition: 'fill 700ms ease, stroke 700ms ease' }}
       />
 
       {/* 60 Tick Marks */}
@@ -195,7 +210,7 @@ export function AnalogClock({
             x2={center}
             y2={center - rInner}
             stroke={isHour ? tickPrimary : tickSecondary}
-            strokeOpacity={isHour ? 0.85 : 0.48}
+            strokeOpacity={isHour ? 0.88 : 0.48}
             strokeWidth={isHour ? 2.2 : 1.1}
             strokeLinecap="round"
             transform={`rotate(${angle} ${center} ${center})`}
@@ -215,7 +230,7 @@ export function AnalogClock({
             dominantBaseline="central"
             fill={numeralColor}
             fontSize="15"
-            fontWeight="400"
+            fontWeight={isLitDial ? '500' : '400'}
             className="tabular-nums"
           >
             {num}
@@ -223,7 +238,7 @@ export function AnalogClock({
         );
       })}
 
-      {/* Start Orbital Badge (Moon/Sun icon) */}
+      {/* Start Orbital Badge (Sun by day, Moon by night) */}
       <g transform={`translate(${startPos.x}, ${startPos.y})`}>
         <circle
           cx={0}
@@ -233,28 +248,36 @@ export function AnalogClock({
           stroke="#FF9500"
           strokeWidth="1.5"
         />
-        {isNight || hasAlarm ? (
-          /* Crescent moon + subtle zzz feel */
-          <g fill="#FF9F0A" transform="translate(-0.5, 0.5)">
-            <path d="M1.5 -5.5A5.5 5.5 0 1 0 5.8 3.2A4.3 4.3 0 0 1 1.5 -5.5Z" />
-            <text
-              x="2.2"
-              y="-2.2"
-              fontSize="4.2"
-              fontWeight="700"
-              fill="#FF9F0A"
-            >
-              z
-            </text>
-          </g>
+        {!solar.isDaytime || hasAlarm ? (
+          solar.isDaytime ? (
+            <g stroke="#FF9500" strokeWidth="1.5" strokeLinecap="round" fill="none">
+              <circle cx="0" cy="0" r="3.2" fill="#FF9500" />
+              <line x1="0" y1="-6.5" x2="0" y2="-4.8" />
+              <line x1="0" y1="4.8" x2="0" y2="6.5" />
+              <line x1="-6.5" y1="0" x2="-4.8" y2="0" />
+              <line x1="4.8" y1="0" x2="6.5" y2="0" />
+            </g>
+          ) : (
+            <g fill="#FF9F0A" transform="translate(-0.5, 0.5)">
+              <path d="M1.5 -5.5A5.5 5.5 0 1 0 5.8 3.2A4.3 4.3 0 0 1 1.5 -5.5Z" />
+              <text
+                x="2.2"
+                y="-2.2"
+                fontSize="4.2"
+                fontWeight="700"
+                fill="#FF9F0A"
+              >
+                z
+              </text>
+            </g>
+          )
         ) : (
-          /* Crisp sun glyph */
-          <g stroke="#FF9F0A" strokeWidth="1.4" strokeLinecap="round" fill="none">
-            <circle cx="0" cy="0" r="3" fill="#FF9F0A" />
-            <line x1="0" y1="-6" x2="0" y2="-4.6" />
-            <line x1="0" y1="4.6" x2="0" y2="6" />
-            <line x1="-6" y1="0" x2="-4.6" y2="0" />
-            <line x1="4.6" y1="0" x2="6" y2="0" />
+          <g stroke="#FF9500" strokeWidth="1.5" strokeLinecap="round" fill="none">
+            <circle cx="0" cy="0" r="3.2" fill="#FF9500" />
+            <line x1="0" y1="-6.5" x2="0" y2="-4.8" />
+            <line x1="0" y1="4.8" x2="0" y2="6.5" />
+            <line x1="-6.5" y1="0" x2="-4.8" y2="0" />
+            <line x1="4.8" y1="0" x2="6.5" y2="0" />
           </g>
         )}
       </g>
@@ -270,12 +293,12 @@ export function AnalogClock({
           strokeWidth="1.6"
         />
         {hasAlarm ? (
-          <g fill="#FFD000">
+          <g fill="#F59E0B">
             <path d="M0 -6.2C-2.5 -6.2 -4.2 -4.4 -4.2 -1.8V1.8L-5.6 3.5V4.2H5.6V3.5L4.2 1.8V-1.8C4.2 -4.4 2.5 -6.2 0 -6.2Z" />
             <circle cx="0" cy="5.4" r="1.25" />
           </g>
         ) : (
-          <circle cx={0} cy={0} r={3.8} fill="#FFD000" />
+          <circle cx={0} cy={0} r={3.8} fill="#FFB800" />
         )}
       </g>
 
@@ -311,11 +334,11 @@ export function AnalogClock({
             y1={center + 24}
             x2={center}
             y2={center - 108}
-            stroke="#FFB800"
+            stroke="#FF9F0A"
             strokeWidth="1.8"
             strokeLinecap="round"
           />
-          <circle cx={center} cy={center} r="5" fill="#FFB800" />
+          <circle cx={center} cy={center} r="5" fill="#FF9F0A" />
         </g>
       )}
 

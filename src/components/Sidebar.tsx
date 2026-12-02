@@ -6,6 +6,7 @@ import {
   Maximize2,
   PanelLeftClose,
   PanelLeftOpen,
+  PictureInPicture2,
   Settings,
   Timer,
   Volume2,
@@ -42,7 +43,7 @@ export function SidebarAndMobileNav() {
     enterDeskClock,
     activeAmbientCount,
     settings,
-    updateSettings,
+    updateMiniClockPrefs,
     alarms,
   } = useClock();
 
@@ -157,6 +158,25 @@ export function SidebarAndMobileNav() {
 
           <button
             type="button"
+            onClick={() =>
+              updateMiniClockPrefs({ open: !settings.miniClock.open })
+            }
+            aria-pressed={settings.miniClock.open}
+            title="Mini horloge flottante"
+            className={`w-full min-h-[40px] px-3 py-2 rounded-xl border flex items-center gap-2 text-xs font-medium transition-colors ${
+              sidebarCollapsed ? 'justify-center' : 'justify-start'
+            } ${
+              settings.miniClock.open
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'
+            }`}
+          >
+            <PictureInPicture2 className="w-3.5 h-3.5 shrink-0" />
+            {!sidebarCollapsed && <span className="truncate">Mini horloge</span>}
+          </button>
+
+          <button
+            type="button"
             onClick={enterDeskClock}
             title="Horloge de bureau (F)"
             className={`w-full min-h-[40px] px-3 py-2 rounded-xl bg-[var(--accent)] text-white dark:text-[#101114] flex items-center gap-2 text-xs font-semibold hover:opacity-90 transition-opacity ${
@@ -196,6 +216,22 @@ export function SidebarAndMobileNav() {
             {activeAmbientCount > 0 && (
               <span className="tabular-nums">{activeAmbientCount}</span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              updateMiniClockPrefs({ open: !settings.miniClock.open })
+            }
+            aria-label="Basculer la mini horloge"
+            aria-pressed={settings.miniClock.open}
+            className={`min-h-[36px] min-w-[36px] px-2 rounded-xl border flex items-center justify-center transition-colors ${
+              settings.miniClock.open
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <PictureInPicture2 className="w-4 h-4" />
           </button>
 
           <button

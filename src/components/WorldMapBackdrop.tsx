@@ -8,64 +8,64 @@ interface WorldMapBackdropProps {
 const WORLD_MAP_SRC =
   '/assets/aistudio/Download_Free_Vectors__Images__Photos___Videos___Vecteezy_0c43bdd9.jpg';
 
-// Normalized [x, y] coordinates aligned to the realistic Vecteezy world map image (3:2 aspect)
 const MAP_HUBS: [number, number][] = [
-  [0.18, 0.36], // West North America
-  [0.25, 0.38], // New York / East North America
-  [0.29, 0.67], // South America (Brazil)
-  [0.25, 0.78], // South America (South)
-  [0.47, 0.33], // London / Western Europe
-  [0.51, 0.35], // Central Europe (Paris/Berlin)
-  [0.50, 0.56], // West/Central Africa (Douala)
-  [0.55, 0.45], // Cairo / Middle East
-  [0.61, 0.47], // Dubai
-  [0.68, 0.50], // India
-  [0.77, 0.44], // East Asia / Shanghai
-  [0.85, 0.40], // Tokyo
-  [0.76, 0.59], // Singapore / SE Asia
-  [0.84, 0.74], // Australia
-  [0.41, 0.21], // Greenland
+  [0.18, 0.36],
+  [0.25, 0.38],
+  [0.29, 0.67],
+  [0.25, 0.78],
+  [0.47, 0.33],
+  [0.51, 0.35],
+  [0.5, 0.56],
+  [0.55, 0.45],
+  [0.61, 0.47],
+  [0.68, 0.5],
+  [0.77, 0.44],
+  [0.85, 0.4],
+  [0.76, 0.59],
+  [0.84, 0.74],
+  [0.41, 0.21],
 ];
 
 const MAP_ARCS: [number, number, number, number][] = [
-  [1, 4, 0.11, 0.0],   // NY -> London
-  [1, 5, 0.09, 0.32],  // NY -> Paris/Berlin
-  [0, 11, 0.08, 0.18], // West NA -> Tokyo
-  [1, 2, 0.1, 0.6],    // NY -> Brazil
-  [5, 6, 0.12, 0.14],  // Europe -> Douala
-  [4, 8, 0.11, 0.48],  // London -> Dubai
-  [5, 10, 0.09, 0.72], // Europe -> Shanghai
-  [6, 7, 0.13, 0.4],   // Douala -> Cairo
-  [8, 9, 0.14, 0.08],  // Dubai -> India
-  [8, 10, 0.1, 0.84],  // Dubai -> Shanghai
-  [9, 12, 0.13, 0.28], // India -> SE Asia
-  [10, 11, 0.15, 0.55],// Shanghai -> Tokyo
-  [12, 13, 0.11, 0.68],// SE Asia -> Australia
-  [2, 6, 0.09, 0.9],   // Brazil -> Douala
-  [14, 4, 0.1, 0.52],  // Greenland -> London
+  [1, 4, 0.11, 0.0],
+  [1, 5, 0.09, 0.32],
+  [0, 11, 0.08, 0.18],
+  [1, 2, 0.1, 0.6],
+  [5, 6, 0.12, 0.14],
+  [4, 8, 0.11, 0.48],
+  [5, 10, 0.09, 0.72],
+  [6, 7, 0.13, 0.4],
+  [8, 9, 0.14, 0.08],
+  [8, 10, 0.1, 0.84],
+  [9, 12, 0.13, 0.28],
+  [10, 11, 0.15, 0.55],
+  [12, 13, 0.11, 0.68],
+  [2, 6, 0.09, 0.9],
+  [14, 4, 0.1, 0.52],
 ];
 
-// Soft ambient floating particles
-const AMBIENT_NODES = Array.from({ length: 22 }, (_, i) => {
+const AMBIENT_NODES = Array.from({ length: 24 }, (_, i) => {
   const s1 = Math.sin((i + 1) * 73.1) * 10000;
   const s2 = Math.sin((i + 1) * 37.9) * 10000;
   return {
     nx: s1 - Math.floor(s1),
     ny: s2 - Math.floor(s2),
-    r: 1.5 + (i % 4) * 0.9,
-    vx: ((s1 - Math.floor(s1)) - 0.5) * 0.005,
-    vy: ((s2 - Math.floor(s2)) - 0.5) * 0.004,
+    r: 1.4 + (i % 4) * 0.85,
+    vx: (s1 - Math.floor(s1) - 0.5) * 0.005,
+    vy: (s2 - Math.floor(s2) - 0.5) * 0.004,
   };
 });
 
 export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
-  const { settings, resolvedDark } = useClock();
+  const { settings, resolvedDark, solarState } = useClock();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [imageLoaded, setImageLoaded] = useState(false);
 
   const enabled = settings.showWorldMapBackground;
   const isDarkSurface =
     variant === 'desk' ? settings.deskClock.pureBlack || resolvedDark : resolvedDark;
+
+  const { daylightBlend, progress, phase, isDaytime } = solarState;
 
   useEffect(() => {
     if (!enabled) return;
@@ -95,7 +95,6 @@ export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
     handleResize();
     window.addEventListener('resize', handleResize);
 
-    // Project normalized map coordinates using object-cover geometry (source ~1.5:1)
     const mapPoint = (nx: number, ny: number): [number, number] => {
       const imgAspect = 1.5;
       const viewAspect = width / Math.max(1, height);
@@ -122,37 +121,66 @@ export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Animated curved energy arcs & traveling light packets
-      for (const [fromIdx, toIdx, speed, phase] of MAP_ARCS) {
+      // Day/Night dynamic celestial aura tracking sun/moon curve across the sky
+      const skyX = (0.14 + progress * 0.72) * width;
+      const skyY = (0.36 - Math.sin(progress * Math.PI) * 0.24) * height;
+      const celestialGlow = ctx.createRadialGradient(
+        skyX,
+        skyY,
+        0,
+        skyX,
+        skyY,
+        Math.max(width, height) * 0.48
+      );
+      if (isDaytime) {
+        celestialGlow.addColorStop(0, `rgba(255, 200, 75, ${isDarkSurface ? 0.16 : 0.28})`);
+        celestialGlow.addColorStop(0.45, `rgba(56, 189, 248, ${isDarkSurface ? 0.08 : 0.14})`);
+        celestialGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else {
+        celestialGlow.addColorStop(0, 'rgba(165, 180, 252, 0.2)');
+        celestialGlow.addColorStop(0.45, 'rgba(79, 70, 229, 0.1)');
+        celestialGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+      ctx.fillStyle = celestialGlow;
+      ctx.fillRect(0, 0, width, height);
+
+      // Animated curved energy arcs (warm gold/amber in day, cool cyan/indigo at night)
+      for (const [fromIdx, toIdx, speed, arcPhase] of MAP_ARCS) {
         const [x1, y1] = mapPoint(MAP_HUBS[fromIdx][0], MAP_HUBS[fromIdx][1]);
         const [x2, y2] = mapPoint(MAP_HUBS[toIdx][0], MAP_HUBS[toIdx][1]);
         const mx = (x1 + x2) / 2;
         const dist = Math.hypot(x2 - x1, y2 - y1);
         const my = (y1 + y2) / 2 - Math.min(85, dist * 0.25);
 
-        // Subtle cyan connection beam
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.quadraticCurveTo(mx, my, x2, y2);
         ctx.strokeStyle = isDarkSurface
-          ? 'rgba(56, 189, 248, 0.22)'
-          : 'rgba(83, 111, 232, 0.16)';
-        ctx.lineWidth = 1.1;
+          ? isDaytime
+            ? 'rgba(251, 191, 36, 0.22)'
+            : 'rgba(56, 189, 248, 0.24)'
+          : isDaytime
+          ? 'rgba(217, 119, 6, 0.18)'
+          : 'rgba(83, 111, 232, 0.18)';
+        ctx.lineWidth = 1.15;
         ctx.stroke();
 
-        // Moving energy pulse along arc
-        const t = (elapsedSec * speed + phase) % 1;
+        const t = (elapsedSec * speed + arcPhase) % 1;
         const inv = 1 - t;
         const px = inv * inv * x1 + 2 * inv * t * mx + t * t * x2;
         const py = inv * inv * y1 + 2 * inv * t * my + t * t * y2;
 
         const glow = ctx.createRadialGradient(px, py, 0, px, py, 12);
-        if (isDarkSurface) {
+        if (isDaytime) {
+          glow.addColorStop(0, isDarkSurface ? 'rgba(254, 240, 138, 0.95)' : 'rgba(245, 158, 11, 0.85)');
+          glow.addColorStop(0.4, 'rgba(251, 146, 60, 0.45)');
+          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        } else if (isDarkSurface) {
           glow.addColorStop(0, 'rgba(186, 230, 253, 0.95)');
           glow.addColorStop(0.35, 'rgba(56, 189, 248, 0.5)');
           glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
         } else {
-          glow.addColorStop(0, 'rgba(83, 111, 232, 0.7)');
+          glow.addColorStop(0, 'rgba(83, 111, 232, 0.72)');
           glow.addColorStop(1, 'rgba(83, 111, 232, 0)');
         }
         ctx.fillStyle = glow;
@@ -161,13 +189,16 @@ export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
         ctx.fill();
       }
 
-      // Breathing hub star nodes
+      // Breathing hub nodes
       MAP_HUBS.forEach(([nx, ny], idx) => {
         const [x, y] = mapPoint(nx, ny);
         const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 2.1 + idx * 0.85);
         const haloR = 6 + pulse * 6;
         const halo = ctx.createRadialGradient(x, y, 0, x, y, haloR);
-        if (isDarkSurface) {
+        if (isDaytime) {
+          halo.addColorStop(0, isDarkSurface ? `rgba(254, 243, 199, ${0.7 + pulse * 0.25})` : `rgba(217, 119, 6, ${0.45 + pulse * 0.2})`);
+          halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        } else if (isDarkSurface) {
           halo.addColorStop(0, `rgba(224, 242, 254, ${0.7 + pulse * 0.25})`);
           halo.addColorStop(0.45, `rgba(56, 189, 248, ${0.35 + pulse * 0.2})`);
           halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
@@ -181,14 +212,18 @@ export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
         ctx.fill();
       });
 
-      // Soft drifting spatial bokeh nodes
+      // Soft drifting spatial bokeh (sun dust by day, stars by night)
       for (const node of AMBIENT_NODES) {
         const ox = (((node.nx + elapsedSec * node.vx) % 1) + 1) % 1;
         const oy = (((node.ny + elapsedSec * node.vy) % 1) + 1) % 1;
         ctx.beginPath();
         ctx.arc(ox * width, oy * height, node.r, 0, Math.PI * 2);
-        ctx.fillStyle = isDarkSurface
-          ? 'rgba(125, 211, 252, 0.24)'
+        ctx.fillStyle = isDaytime
+          ? isDarkSurface
+            ? 'rgba(253, 224, 71, 0.24)'
+            : 'rgba(245, 158, 11, 0.18)'
+          : isDarkSurface
+          ? 'rgba(165, 180, 252, 0.30)'
           : 'rgba(83, 111, 232, 0.14)';
         ctx.fill();
       }
@@ -204,9 +239,25 @@ export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
     };
-  }, [enabled, isDarkSurface]);
+  }, [enabled, isDarkSurface, isDaytime, progress]);
 
   if (!enabled) return null;
+
+  // Dynamic sky & day/night background atmosphere
+  const skyWash =
+    phase === 'dawn' || phase === 'dusk'
+      ? isDarkSurface
+        ? 'radial-gradient(ellipse at 50% 18%, rgba(249, 115, 22, 0.22) 0%, rgba(124, 58, 237, 0.14) 48%, rgba(8, 10, 18, 0.80) 100%)'
+        : 'radial-gradient(ellipse at 50% 15%, rgba(251, 146, 60, 0.24) 0%, rgba(167, 139, 250, 0.14) 48%, rgba(250, 245, 240, 0.72) 100%)'
+      : daylightBlend > 0.5
+      ? isDarkSurface
+        ? 'radial-gradient(ellipse at 50% 15%, rgba(251, 191, 36, 0.14) 0%, rgba(14, 116, 144, 0.14) 50%, rgba(7, 10, 16, 0.76) 100%)'
+        : 'radial-gradient(ellipse at 50% 10%, rgba(254, 240, 138, 0.36) 0%, rgba(186, 230, 253, 0.26) 45%, rgba(243, 246, 252, 0.72) 100%)'
+      : isDarkSurface
+      ? variant === 'desk'
+        ? 'radial-gradient(circle at 50% 35%, rgba(30, 41, 82, 0.34) 0%, rgba(5, 7, 12, 0.84) 100%)'
+        : 'radial-gradient(circle at 50% 30%, rgba(30, 41, 82, 0.36) 0%, rgba(8, 10, 16, 0.78) 100%)'
+      : 'radial-gradient(circle at 50% 35%, rgba(199, 210, 254, 0.28) 0%, rgba(243, 246, 252, 0.76) 100%)';
 
   return (
     <div
@@ -219,35 +270,29 @@ export function WorldMapBackdrop({ variant = 'app' }: WorldMapBackdropProps) {
         alt=""
         referrerPolicy="no-referrer"
         onLoad={() => setImageLoaded(true)}
-        className={`w-full h-full object-cover object-center animate-world-drift transition-opacity duration-700 ${
+        className={`w-full h-full object-cover object-center animate-world-drift transition-all duration-1000 ${
           imageLoaded ? '' : 'opacity-0'
         } ${
           isDarkSurface
             ? variant === 'desk'
               ? 'opacity-50 blur-[3px]'
-              : 'opacity-55 blur-[2.5px]'
-            : 'opacity-22 blur-[3px] invert hue-rotate-180 mix-blend-multiply'
+              : 'opacity-58 blur-[2.5px]'
+            : 'opacity-26 blur-[3px] invert hue-rotate-180 mix-blend-multiply'
         }`}
       />
 
-      {/* Animated Luminous Network Overlay */}
+      {/* Animated Luminous Network & Celestial Aura Overlay */}
       <canvas
         ref={canvasRef}
         className={`absolute inset-0 w-full h-full block animate-world-drift ${
-          isDarkSurface ? 'blur-[1.5px] opacity-90' : 'blur-[1.5px] opacity-65'
+          isDarkSurface ? 'blur-[1px] opacity-95' : 'blur-[1px] opacity-75'
         }`}
       />
 
-      {/* Soft Radial Vignette for Depth & Text Legibility */}
+      {/* Solar / Lunar Atmospheric Sky Wash */}
       <div
-        className="absolute inset-0"
-        style={{
-          background: isDarkSurface
-            ? variant === 'desk'
-              ? 'radial-gradient(circle at 50% 50%, rgba(5, 8, 15, 0.25) 0%, rgba(5, 7, 11, 0.78) 100%)'
-              : 'radial-gradient(circle at 55% 45%, rgba(8, 12, 20, 0.25) 0%, rgba(10, 12, 16, 0.74) 100%)'
-            : 'radial-gradient(circle at 55% 45%, rgba(245, 245, 247, 0.2) 0%, rgba(245, 245, 247, 0.76) 100%)',
-        }}
+        className="absolute inset-0 transition-all duration-1000"
+        style={{ background: skyWash }}
       />
     </div>
   );

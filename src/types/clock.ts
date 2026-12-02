@@ -6,9 +6,11 @@ export type AppSection =
   | 'world-clock'
   | 'settings';
 
-export type ThemeMode = 'dark' | 'light' | 'system';
+export type ThemeMode = 'solar' | 'dark' | 'light' | 'system';
 
 export type ClockDisplayMode = 'digital' | 'analog';
+
+export type MiniClockMode = 'digital' | 'analog' | 'compact';
 
 export type AlertSoundId = 'carillon' | 'cristal' | 'horizon' | 'impulsion';
 
@@ -32,8 +34,17 @@ export interface DeskClockPreferences {
   showWeekday: boolean;
   showTimezone: boolean;
   showWorldClocks: boolean;
+  showSolarArc?: boolean;
   pureBlack: boolean;
   displayMode: ClockDisplayMode;
+}
+
+export interface MiniClockPreferences {
+  open: boolean;
+  mode: MiniClockMode;
+  size: 'sm' | 'md';
+  x: number;
+  y: number;
 }
 
 export interface AppSettings {
@@ -43,6 +54,7 @@ export interface AppSettings {
   showDate: boolean;
   showGreeting: boolean;
   clockMode: ClockDisplayMode;
+  adaptiveDayNightDial: boolean;
   masterVolume: number; // 0..1
   isMuted: boolean;
   alarmSound: AlertSoundId;
@@ -53,6 +65,7 @@ export interface AppSettings {
   showWorldMapBackground: boolean;
   showAmbientVisuals: boolean;
   deskClock: DeskClockPreferences;
+  miniClock: MiniClockPreferences;
 }
 
 export interface StopwatchLap {

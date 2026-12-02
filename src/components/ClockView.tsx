@@ -1,4 +1,4 @@
-import { AlarmClock, Globe, Maximize2 } from 'lucide-react';
+import { AlarmClock, Globe, Maximize2, PictureInPicture2 } from 'lucide-react';
 import { useClock } from '../context/ClockContext';
 import {
   findNextAlarm,
@@ -13,6 +13,7 @@ import {
 } from '../utils/time';
 import { AmbientPlayer } from './AmbientPlayer';
 import { AnalogClock } from './AnalogClock';
+import { SolarLunarCycle } from './SolarLunarCycle';
 
 export function ClockView() {
   const {
@@ -20,6 +21,7 @@ export function ClockView() {
     localTimeZone,
     settings,
     updateSettings,
+    updateMiniClockPrefs,
     enterDeskClock,
     alarms,
     worldCities,
@@ -38,21 +40,32 @@ export function ClockView() {
   const previewCities = worldCities.slice(0, 4);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Main Signature Clock Card */}
       <section
         aria-label="Horloge principale"
-        className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] px-6 py-10 sm:px-12 sm:py-14 flex flex-col items-center text-center"
+        className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] backdrop-blur-md px-5 py-6 sm:px-10 sm:py-8 flex flex-col items-center text-center"
         style={{ boxShadow: 'var(--shadow-card)' }}
       >
+        {/* Integrated Signature Solar & Lunar Sky Curve */}
+        <div className="w-full max-w-2xl mb-5">
+          <SolarLunarCycle variant="embedded" />
+        </div>
+
         {settings.showGreeting && (
-          <p className="text-sm font-medium text-[var(--text-secondary)] mb-4 tracking-wide">
+          <p className="text-sm font-medium text-[var(--text-secondary)] mb-2 tracking-wide">
             {greeting}
           </p>
         )}
 
         {/* Clock Display */}
-        <div className="my-2 flex items-center justify-center min-h-[160px] sm:min-h-[220px]">
+        <div
+          className={`my-1 flex items-center justify-center w-full ${
+            settings.clockMode === 'analog'
+              ? 'min-h-[300px] sm:min-h-[430px] py-2'
+              : 'min-h-[120px] sm:min-h-[160px]'
+          }`}
+        >
           {settings.clockMode === 'digital' ? (
             <div
               className="font-light tracking-tight text-[var(--text-primary)] tabular-nums select-none leading-none flex items-baseline justify-center"
@@ -76,14 +89,15 @@ export function ClockView() {
               )}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-5 w-full max-w-[440px]">
               <AnalogClock
-                size={290}
+                size={440}
                 showSeconds={settings.showSeconds}
                 onDarkSurface={resolvedDark}
+                adaptiveDayNight={settings.adaptiveDayNightDial}
                 nextAlarmDate={nextAlarm?.triggerDate ?? null}
               />
-              <div className="text-lg font-medium tabular-nums text-[var(--text-secondary)]">
+              <div className="text-xl font-medium tabular-nums text-[var(--text-secondary)]">
                 {timeParts.hours}:{timeParts.minutes}
                 {settings.showSeconds ? `:${timeParts.seconds}` : ''}
                 {!settings.use24Hour && timeParts.period ? ` ${timeParts.period}` : ''}
@@ -163,6 +177,22 @@ export function ClockView() {
             }`}
           >
             Date
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              updateMiniClockPrefs({ open: !settings.miniClock.open })
+            }
+            aria-pressed={settings.miniClock.open}
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+              settings.miniClock.open
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <PictureInPicture2 className="w-3.5 h-3.5" />
+            Mini horloge
           </button>
 
           <button
